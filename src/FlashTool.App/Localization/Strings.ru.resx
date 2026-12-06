@@ -463,6 +463,19 @@
   <data name="Update_CheckAutomaticallyDescription" xml:space="preserve"><value>Не чаще раза в сутки FlashTool спрашивает у GitHub, вышел ли новый релиз. Без вашего согласия ничего не скачивается.</value></data>
   <data name="Update_IncludePrereleases" xml:space="preserve"><value>Предлагать предварительные версии</value></data>
   <data name="Update_IncludePrereleasesDescription" xml:space="preserve"><value>Предлагать и релизы, отмеченные на GitHub как предварительные. Они могут быть менее стабильны.</value></data>
+  <data name="ExplorerMenu_Section" xml:space="preserve"><value>Проводник Windows</value></data>
+  <data name="ExplorerMenu_Enable" xml:space="preserve"><value>Пункт «Открыть с помощью FlashTool» в контекстном меню файлов</value></data>
+  <data name="ExplorerMenu_Description" xml:space="preserve"><value>Пункт добавляется для всех пользователей компьютера, программы по умолчанию для этих файлов не меняются. FlashTool появляется и в подменю «Открыть с помощью». В Windows 11 сам пункт находится в разделе «Показать дополнительные параметры».</value></data>
+  <data name="ExplorerMenu_Extensions" xml:space="preserve"><value>Расширения файлов</value></data>
+  <data name="ExplorerMenu_ExtensionsDescription" xml:space="preserve"><value>Через запятую, например img, iso, xz. Проводник смотрит только на последнее расширение: файлы .img.xz получают пункт по расширению xz.</value></data>
+  <data name="ExplorerMenu_Apply" xml:space="preserve"><value>Применить</value></data>
+  <data name="ExplorerMenu_Defaults" xml:space="preserve"><value>Список по умолчанию</value></data>
+  <data name="ExplorerMenu_Verb" xml:space="preserve"><value>Открыть с помощью FlashTool</value></data>
+  <data name="ExplorerMenu_Added" xml:space="preserve"><value>Пункт добавлен в контекстное меню файлов: {0}.</value></data>
+  <data name="ExplorerMenu_Removed" xml:space="preserve"><value>Пункт убран из контекстного меню.</value></data>
+  <data name="ExplorerMenu_InvalidExtension" xml:space="preserve"><value>«{0}» не похоже на расширение файла: нужны латинские буквы и цифры, например img или xz.</value></data>
+  <data name="ExplorerMenu_NoExtensions" xml:space="preserve"><value>Укажите хотя бы одно расширение файлов.</value></data>
+  <data name="ExplorerMenu_Failed" xml:space="preserve"><value>Не удалось изменить контекстное меню проводника: {0}</value></data>
   <data name="Exit_BusyTitle" xml:space="preserve"><value>Идёт операция</value></data>
   <data name="Exit_BusyMessage" xml:space="preserve"><value>Отменить текущую операцию и выйти? Носитель с прерванной записью будет непригоден, пока его не записать заново.</value></data>
   <data name="Exit_Confirm" xml:space="preserve"><value>Отменить и выйти</value></data>

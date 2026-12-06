@@ -107,6 +107,53 @@
                 <ui:ToggleSwitch IsChecked="{Binding DeviceTestEnabled}" />
             </ui:CardControl>
 
+            <StackPanel Visibility="{Binding ExplorerMenuAvailable, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Style="{StaticResource SectionTitle}" Text="{loc:Tr ExplorerMenu_Section}" />
+                <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon Open24}">
+                    <ui:CardControl.Header>
+                        <StackPanel>
+                            <TextBlock Text="{loc:Tr ExplorerMenu_Enable}" />
+                            <TextBlock Style="{StaticResource SecondaryText}" Text="{loc:Tr ExplorerMenu_Description}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </ui:CardControl.Header>
+                    <!-- One-way: the command changes the registry, and the switch follows what is written there. -->
+                    <ui:ToggleSwitch Command="{Binding ToggleExplorerMenuCommand}" IsChecked="{Binding ExplorerMenuEnabled, Mode=OneWay}" />
+                </ui:CardControl>
+                <ui:Card Margin="0,0,0,4">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ui:SymbolIcon Grid.Column="0" Margin="0,2,16,0" VerticalAlignment="Top" FontSize="24" Symbol="DocumentBulletList24" />
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="{loc:Tr ExplorerMenu_Extensions}" />
+                            <TextBlock Style="{StaticResource SecondaryText}" Text="{loc:Tr ExplorerMenu_ExtensionsDescription}" TextWrapping="Wrap" />
+                            <ui:TextBox
+                                Margin="0,8,0,0"
+                                Text="{Binding ExplorerMenuExtensionsText, UpdateSourceTrigger=PropertyChanged}"
+                                TextWrapping="Wrap" />
+                            <WrapPanel Margin="0,8,0,0">
+                                <ui:Button
+                                    Margin="0,0,8,0"
+                                    Appearance="Primary"
+                                    Command="{Binding ApplyExplorerMenuExtensionsCommand}"
+                                    Content="{loc:Tr ExplorerMenu_Apply}" />
+                                <ui:Button Command="{Binding ResetExplorerMenuExtensionsCommand}" Content="{loc:Tr ExplorerMenu_Defaults}" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Grid>
+                </ui:Card>
+                <ui:InfoBar
+                    Margin="0,0,0,4"
+                    IsClosable="False"
+                    IsOpen="True"
+                    Message="{Binding ExplorerMenuMessage}"
+                    Severity="{Binding ExplorerMenuSeverity}"
+                    Visibility="{Binding ExplorerMenuMessage, Converter={StaticResource NullToVisibility}}" />
+                <Border Height="16" />
+            </StackPanel>
+
             <TextBlock Style="{StaticResource SectionTitle}" Text="{loc:Tr Update_Section}" />
             <ui:Card Margin="0,0,0,4">
                 <Grid>

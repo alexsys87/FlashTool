@@ -32,6 +32,9 @@ public partial class App : Application
         var settings = _services.GetRequiredService<SettingsService>();
         AppearanceService.ApplyLanguage(settings.Settings.Language);
 
+        // An Explorer menu item left pointing at a moved copy, or written by the installer in another language, is fixed.
+        _services.GetRequiredService<ExplorerMenuFeature>().Repair();
+
         var window = _services.GetRequiredService<MainWindow>();
         var appearance = _services.GetRequiredService<AppearanceService>();
         appearance.Attach(window);
@@ -109,6 +112,7 @@ public partial class App : Application
         services.AddSingleton<DeviceTestFeature>();
         services.AddSingleton<DifferentialWriteFeature>();
         services.AddSingleton<UpdateService>();
+        services.AddSingleton<ExplorerMenuFeature>();
 
         // Every page that picks an image gets its own picker state.
         services.AddTransient<ImageSourceViewModel>();

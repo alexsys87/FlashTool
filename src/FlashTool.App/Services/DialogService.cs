@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows.Controls;
 using FlashTool.App.Localization;
+using FlashTool.Core.Shell;
 using Microsoft.Win32;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
@@ -35,7 +36,7 @@ public sealed class DialogService
         var dialog = new OpenFileDialog
         {
             Title = Loc.Get("Dialog_SelectImage"),
-            Filter = $"{Loc.Get("Dialog_ImageFilter")}|*.img;*.iso;*.bin;*.raw;*.dd;*.zip;*.xz;*.7z;*.gz;*.zst;*.bz2|{Loc.Get("Dialog_AllFiles")}|*.*",
+            Filter = $"{Loc.Get("Dialog_ImageFilter")}|{string.Join(';', ExplorerMenuExtensions.Defaults.Select(e => "*" + e))}|{Loc.Get("Dialog_AllFiles")}|*.*",
             CheckFileExists = true,
         };
         if (!string.IsNullOrEmpty(initialFolder) && Directory.Exists(initialFolder))

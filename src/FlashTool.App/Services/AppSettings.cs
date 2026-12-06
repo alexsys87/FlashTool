@@ -113,6 +113,12 @@ public sealed class AppSettings
 
     /// <summary>When the last successful update check happened.</summary>
     public DateTimeOffset? LastUpdateCheck { get; set; }
+
+    /// <summary>
+    /// Extensions of the "Open with FlashTool" Explorer context menu item, as typed ("img, iso, xz"); empty means the
+    /// defaults. Whether the item is on is not stored here: the registry is the only record of it.
+    /// </summary>
+    public string? ExplorerMenuExtensions { get; set; }
 }
 
 /// <summary>Main window bounds (in the "normal" state) and whether it was maximized.</summary>

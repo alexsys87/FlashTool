@@ -463,6 +463,19 @@ Close FlashTool and unpack the archive over the current copy.</value></data>
   <data name="Update_CheckAutomaticallyDescription" xml:space="preserve"><value>At most once a day FlashTool asks GitHub whether a new release is out. Nothing is downloaded without your consent.</value></data>
   <data name="Update_IncludePrereleases" xml:space="preserve"><value>Offer pre-release versions</value></data>
   <data name="Update_IncludePrereleasesDescription" xml:space="preserve"><value>Also offer releases marked on GitHub as pre-release. They may be less stable.</value></data>
+  <data name="ExplorerMenu_Section" xml:space="preserve"><value>Windows Explorer</value></data>
+  <data name="ExplorerMenu_Enable" xml:space="preserve"><value>“Open with FlashTool” in the context menu of files</value></data>
+  <data name="ExplorerMenu_Description" xml:space="preserve"><value>Added for all users of this computer; the default programs of these files do not change. FlashTool also appears in the “Open with” submenu. On Windows 11 the item itself is under “Show more options”.</value></data>
+  <data name="ExplorerMenu_Extensions" xml:space="preserve"><value>File extensions</value></data>
+  <data name="ExplorerMenu_ExtensionsDescription" xml:space="preserve"><value>Separated by commas, for example img, iso, xz. Explorer looks only at the last extension: .img.xz files get the item through xz.</value></data>
+  <data name="ExplorerMenu_Apply" xml:space="preserve"><value>Apply</value></data>
+  <data name="ExplorerMenu_Defaults" xml:space="preserve"><value>Default list</value></data>
+  <data name="ExplorerMenu_Verb" xml:space="preserve"><value>Open with FlashTool</value></data>
+  <data name="ExplorerMenu_Added" xml:space="preserve"><value>The item is in the context menu of files: {0}.</value></data>
+  <data name="ExplorerMenu_Removed" xml:space="preserve"><value>The item is removed from the context menu.</value></data>
+  <data name="ExplorerMenu_InvalidExtension" xml:space="preserve"><value>“{0}” does not look like a file extension: use Latin letters and digits, for example img or xz.</value></data>
+  <data name="ExplorerMenu_NoExtensions" xml:space="preserve"><value>Enter at least one file extension.</value></data>
+  <data name="ExplorerMenu_Failed" xml:space="preserve"><value>Could not change the Explorer context menu: {0}</value></data>
   <data name="Exit_BusyTitle" xml:space="preserve"><value>An operation is running</value></data>
   <data name="Exit_BusyMessage" xml:space="preserve"><value>Cancel the current operation and exit? A device whose writing was interrupted stays unusable until it is written again.</value></data>
   <data name="Exit_Confirm" xml:space="preserve"><value>Cancel and exit</value></data>
