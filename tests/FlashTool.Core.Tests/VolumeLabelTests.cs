@@ -177,7 +177,7 @@ public class VolumeLabelTests
             var label = VolumeLabelReader.Read(fileSystem, data, random.Next(0, 4) * 4096L, (_, count) => RandomBytes(random, Math.Min(count, 70_000)));
 
             Assert.NotNull(label);
-            Assert.False(label.Any(char.IsControl));
+            Assert.DoesNotContain(label, char.IsControl);
         }
     }
 
