@@ -7,6 +7,8 @@ using CommunityToolkit.Mvvm.Input;
 using FlashTool.App.Localization;
 using FlashTool.App.Services;
 using FlashTool.Core.Containers;
+using FlashTool.Core.Shell;
+using Wpf.Ui.Controls;
 
 namespace FlashTool.App.ViewModels;
 
@@ -23,12 +25,24 @@ public sealed partial class SettingsPageViewModel : LocalizedViewModel
     private readonly DialogService _dialogs;
     private readonly OperationState _operation;
     private readonly UpdateService _updates;
+    private readonly ExplorerMenuFeature _explorerMenu;
 
     [ObservableProperty]
     private LocalizedOption<ThemeMode> _selectedTheme;
 
     [ObservableProperty]
     private LocalizedOption<LanguageMode> _selectedLanguage;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ApplyExplorerMenuExtensionsCommand))]
+    private string _explorerMenuExtensionsText;
+
+    /// <summary>Outcome of the last change of the Explorer menu item; null hides it.</summary>
+    [ObservableProperty]
+    private string? _explorerMenuMessage;
+
+    [ObservableProperty]
+    private InfoBarSeverity _explorerMenuSeverity;
 
     public SettingsPageViewModel(
         SettingsService settings,
@@ -42,7 +56,8 @@ public sealed partial class SettingsPageViewModel : LocalizedViewModel
         DifferentialWriteFeature differential,
         DialogService dialogs,
         OperationState operation,
-        UpdateService updates)
+        UpdateService updates,
+        ExplorerMenuFeature explorerMenu)
     {
         _settings = settings;
         _appearance = appearance;
@@ -55,6 +70,7 @@ public sealed partial class SettingsPageViewModel : LocalizedViewModel
         _dialogs = dialogs;
         _operation = operation;
         _updates = updates;
+        _explorerMenu = explorerMenu;
         Updates = updates;
         Devices = devices;
         operation.PropertyChanged += OnOperationChanged;
@@ -70,6 +86,9 @@ public sealed partial class SettingsPageViewModel : LocalizedViewModel
 
         _selectedTheme = Themes.First(t => t.Value == settings.Settings.Theme);
         _selectedLanguage = Languages.First(l => l.Value == settings.Settings.Language);
+
+        var registered = explorerMenu.Registered();
+        _explorerMenuExtensionsText = registered.Count > 0 ? ExplorerMenuExtensions.Format(registered) : explorerMenu.ExtensionsText;
     }
 
     public DeviceListService Devices { get; }
@@ -130,6 +149,12 @@ public sealed partial class SettingsPageViewModel : LocalizedViewModel
         }
     }
 
+    /// <summary>The program runs as FlashTool.exe and can add itself to the Explorer context menu.</summary>
+    public bool ExplorerMenuAvailable => _explorerMenu.IsAvailable;
+
+    /// <summary>State of the switch; it is changed only through <see cref="ToggleExplorerMenuCommand"/>.</summary>
+    public bool ExplorerMenuEnabled => _explorerMenu.Registered().Count > 0;
+
     /// <summary>State of the switch; it is changed only through <see cref="ToggleEraseCommand"/>.</summary>
     public bool EraseEnabled => _erase.IsEnabled;
 
@@ -154,6 +179,78 @@ public sealed partial class SettingsPageViewModel : LocalizedViewModel
         string.Join(", ", _registry.Handlers.Where(h => h.IsAvailable).Select(h => h.Format == ContainerFormat.Raw ? "img/iso" : h.Extensions[0].TrimStart('.'))));
 
     private bool CanToggleErase() => !_operation.IsBusy;
+
+    /// <summary>The item is on and the list typed differs from the one it is registered for.</summary>
+    private bool CanApplyExplorerMenuExtensions()
+    {
+        var registered = _explorerMenu.Registered();
+        return registered.Count > 0
+            && !(ExplorerMenuExtensions.TryParse(ExplorerMenuExtensionsText, out var typed, out _) && typed.SequenceEqual(registered));
+    }
+
+    /// <summary>Adds the item for the typed extensions or removes it.</summary>
+    [RelayCommand]
+    private void ToggleExplorerMenu()
+    {
+        if (ExplorerMenuEnabled)
+        {
+            ChangeExplorerMenu(() =>
+            {
+                _explorerMenu.Unregister();
+                return Loc.Get("ExplorerMenu_Removed");
+            });
+        }
+        else
+        {
+            RegisterExplorerMenu();
+        }
+
+        // The switch has already flipped itself; bring it in line with the registry.
+        OnPropertyChanged(nameof(ExplorerMenuEnabled));
+        ApplyExplorerMenuExtensionsCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanApplyExplorerMenuExtensions))]
+    private void ApplyExplorerMenuExtensions()
+    {
+        RegisterExplorerMenu();
+        ApplyExplorerMenuExtensionsCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand]
+    private void ResetExplorerMenuExtensions() => ExplorerMenuExtensionsText = ExplorerMenuExtensions.DefaultText;
+
+    private void RegisterExplorerMenu()
+    {
+        if (!ExplorerMenuExtensions.TryParse(ExplorerMenuExtensionsText, out var extensions, out var invalid))
+        {
+            ExplorerMenuSeverity = InfoBarSeverity.Error;
+            ExplorerMenuMessage = invalid is null ? Loc.Get("ExplorerMenu_NoExtensions") : Loc.Format("ExplorerMenu_InvalidExtension", invalid);
+            return;
+        }
+
+        ChangeExplorerMenu(() =>
+        {
+            _explorerMenu.Register(extensions);
+            ExplorerMenuExtensionsText = ExplorerMenuExtensions.Format(extensions);
+            return Loc.Format("ExplorerMenu_Added", ExplorerMenuExtensionsText);
+        });
+    }
+
+    private void ChangeExplorerMenu(Func<string> change)
+    {
+        try
+        {
+            var message = change();
+            ExplorerMenuSeverity = InfoBarSeverity.Success;
+            ExplorerMenuMessage = message;
+        }
+        catch (Exception ex) when (ExplorerMenu.IsRegistryError(ex))
+        {
+            ExplorerMenuSeverity = InfoBarSeverity.Error;
+            ExplorerMenuMessage = Loc.Format("ExplorerMenu_Failed", ex.Message);
+        }
+    }
 
     private bool CanCheckForUpdates() => !_updates.IsBusy;
 
@@ -229,5 +326,7 @@ public sealed partial class SettingsPageViewModel : LocalizedViewModel
         _settings.Settings.Language = value.Value;
         _settings.Save();
         AppearanceService.ApplyLanguage(value.Value);
+        _explorerMenu.RefreshTitle();
+        ExplorerMenuMessage = null;
     }
 }

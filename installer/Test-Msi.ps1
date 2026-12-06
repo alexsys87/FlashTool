@@ -63,7 +63,34 @@ try {
     if (-not (Get-MsiValue 'SELECT `Name` FROM `Icon` WHERE `Name` = ''FlashTool.exe''')) {
         throw 'The MSI does not contain the shortcut icon.'
     }
-    Write-Host 'MSI wizard metadata verified: destination folder, browse dialog, navigation and embedded shortcut icon.'
+    if ((Get-MsiValue 'SELECT `Argument` FROM `ControlEvent` WHERE `Dialog_` = ''InstallDirDlg'' AND `Control_` = ''Next'' AND `Event` = ''NewDialog'' AND `Ordering` = 5') -ne 'ExplorerMenuDlg') {
+        throw 'The directory page must lead to the Explorer menu page.'
+    }
+    if ((Get-MsiValue 'SELECT `Argument` FROM `ControlEvent` WHERE `Dialog_` = ''ExplorerMenuDlg'' AND `Control_` = ''Next'' AND `Event` = ''NewDialog''') -ne 'VerifyReadyDlg') {
+        throw 'The Explorer menu page must lead to the ready page.'
+    }
+    if ((Get-MsiValue 'SELECT `Argument` FROM `ControlEvent` WHERE `Dialog_` = ''VerifyReadyDlg'' AND `Control_` = ''Back'' AND `Event` = ''NewDialog'' AND `Ordering` = 3') -ne 'ExplorerMenuDlg') {
+        throw 'Back on the ready page must return to the Explorer menu page.'
+    }
+    if ((Get-MsiValue 'SELECT `Property` FROM `Control` WHERE `Dialog_` = ''ExplorerMenuDlg'' AND `Control` = ''ExplorerMenuCheckBox''') -ne 'EXPLORERMENU') {
+        throw 'The Explorer menu checkbox is not bound to EXPLORERMENU.'
+    }
+    foreach ($action in @(
+        @{ Id = 'RegisterExplorerMenu'; Switch = '--register-explorer-menu' },
+        @{ Id = 'UnregisterExplorerMenu'; Switch = '--unregister-explorer-menu' },
+        @{ Id = 'UnregisterExplorerMenuUnchecked'; Switch = '--unregister-explorer-menu' }
+    )) {
+        if ((Get-MsiValue "SELECT ``Target`` FROM ``CustomAction`` WHERE ``Action`` = '$($action.Id)'") -ne $action.Switch) {
+            throw "The custom action $($action.Id) does not start FlashTool.exe $($action.Switch)."
+        }
+    }
+    if ((Get-MsiValue 'SELECT `Condition` FROM `InstallExecuteSequence` WHERE `Action` = ''UnregisterExplorerMenu''') -notmatch 'REMOVE~="ALL"') {
+        throw 'Uninstallation does not remove the Explorer menu item.'
+    }
+    if ((Get-MsiValue 'SELECT `Value` FROM `Property` WHERE `Property` = ''SecureCustomProperties''') -notmatch '\bEXPLORERMENU\b') {
+        throw 'EXPLORERMENU must be a secure property to reach the elevated installation.'
+    }
+    Write-Host 'MSI wizard metadata verified: destination folder, browse dialog, navigation, embedded shortcut icon and Explorer menu page.'
 } finally {
     [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($database)
     [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($installer)
@@ -75,8 +102,14 @@ function Invoke-Msi([string[]]$Arguments) {
 }
 $shortcutPath = $null
 $desktopShortcutPath = $null
+$explorerVerbKey = 'HKLM:\Software\Classes\SystemFileAssociations\.img\shell\FlashTool.Open'
+$explorerVerbCommandKey = "$explorerVerbKey\command"
+$explorerOpenWithKey = 'HKLM:\Software\Classes\.xz\OpenWithList\FlashTool.exe'
+$explorerStateKey = 'HKLM:\Software\FlashTool\ExplorerMenu'
+if (Test-Path -LiteralPath $explorerStateKey) { throw 'Run the test on a computer without the FlashTool Explorer menu item.' }
 try {
-    Invoke-Msi @('/i', "`"$msi`"", '/qn', '/norestart', "INSTALLFOLDER=`"$install`"", '/L*v', "`"$logs/install.log`"")
+    # EXPLORERMENU=1 is what the checkbox of the wizard sets.
+    Invoke-Msi @('/i', "`"$msi`"", '/qn', '/norestart', "INSTALLFOLDER=`"$install`"", 'EXPLORERMENU=1', '/L*v', "`"$logs/install.log`"")
     $sourceFiles = @(Get-ChildItem -LiteralPath $publish -File -Recurse)
     $installedFiles = @(Get-ChildItem -LiteralPath $install -File -Recurse)
     if ($sourceFiles.Count -ne $installedFiles.Count) { throw 'Installed file count does not match the publish directory.' }
@@ -124,10 +157,22 @@ try {
     } finally {
         [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell)
     }
+    $exe = Join-Path $install 'FlashTool.exe'
+    $verbCommand = Get-Item -LiteralPath $explorerVerbCommandKey -ErrorAction SilentlyContinue
+    if (-not $verbCommand -or $verbCommand.GetValue('') -ne "`"$exe`" `"%1`"") { throw 'The Explorer menu command for .img files is missing or wrong.' }
+    $verbTitle = (Get-Item -LiteralPath $explorerVerbKey).GetValue('MUIVerb')
+    if ($verbTitle -notmatch 'FlashTool') { throw "Unexpected Explorer menu title: $verbTitle" }
+    if (-not (Test-Path -LiteralPath $explorerOpenWithKey)) { throw 'FlashTool is not in the "Open with" list of .xz files.' }
+    $registered = @((Get-Item -LiteralPath $explorerStateKey).GetValue('Extensions'))
+    if ($registered -notcontains '.7z' -or $registered -notcontains '.iso') { throw "Unexpected Explorer menu extensions: $registered" }
+    Write-Host "Explorer menu item verified: $verbTitle -> $($verbCommand.GetValue('')) for $($registered -join ' ')"
 } finally {
     Invoke-Msi @('/x', "`"$msi`"", '/qn', '/norestart', '/L*v', "`"$logs/uninstall.log`"")
 }
 if (Test-Path -LiteralPath $install) { throw 'Installation directory remains after uninstall.' }
 if ($shortcutPath -and (Test-Path -LiteralPath $shortcutPath)) { throw 'Start menu shortcut remains after uninstall.' }
 if ($desktopShortcutPath -and (Test-Path -LiteralPath $desktopShortcutPath)) { throw 'Desktop shortcut remains after uninstall.' }
-Write-Host 'MSI uninstallation verified: application directory and shortcuts removed.'
+if (Test-Path -LiteralPath $explorerVerbKey) { throw 'The Explorer menu item remains after uninstall.' }
+if (Test-Path -LiteralPath $explorerOpenWithKey) { throw 'FlashTool remains in the "Open with" list after uninstall.' }
+if (Test-Path -LiteralPath $explorerStateKey) { throw 'The Explorer menu state remains after uninstall.' }
+Write-Host 'MSI uninstallation verified: application directory, shortcuts and Explorer menu item removed.'

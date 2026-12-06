@@ -6,6 +6,8 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>FlashTool</AssemblyName>
     <RootNamespace>FlashTool.App</RootNamespace>
+    <!-- Program.Main handles the installer switches before WPF starts; App.xaml keeps its generated Main unused. -->
+    <StartupObject>FlashTool.App.Program</StartupObject>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <SatelliteResourceLanguages>en;ru</SatelliteResourceLanguages>
