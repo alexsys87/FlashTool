@@ -137,8 +137,10 @@ public class EraseTests
         Assert.NotEqual(whole.AsSpan(0, 4096).ToArray(), part);
     }
 
-    [Fact]
-    public async Task Secure_erase_detects_media_that_wraps_around()
+    [Theory]
+    [InlineData(42UL)]
+    [InlineData(52UL)]
+    public async Task Secure_erase_detects_media_that_wraps_around(ulong seed)
     {
         using var dir = new TempDir();
         var path = dir.File("disk.bin");
@@ -146,11 +148,19 @@ public class EraseTests
         // Reports 8 MiB but stores only 4: the second half overwrites the first.
         var error = await Assert.ThrowsAsync<VerificationFailedException>(() => EraseDeviceOperation.RunAsync(
             () => new WrappingDevice(HandleBlockDevice.OpenFile(path, 4 * MiB)),
-            new EraseOptions { Mode = EraseMode.Secure, FileSystem = EraseFileSystem.None, ChunkSize = 256 * 1024 },
+            new EraseOptions { Mode = EraseMode.Secure, FileSystem = EraseFileSystem.None, ChunkSize = 256 * 1024, PatternSeed = seed },
             null,
             CancellationToken.None));
 
-        Assert.Equal(0, error.Offset);
+        // Offset 0 holds the pattern written for offset 4 MiB. Random bytes of the two may coincide
+        // (with seed 52 the first byte does), so the first mismatch is where the two patterns first differ.
+        var written = new byte[64];
+        var stored = new byte[64];
+        EraseDeviceOperation.FillPattern(written, 0, ErasePattern.Random, seed);
+        EraseDeviceOperation.FillPattern(stored, 4 * MiB, ErasePattern.Random, seed);
+        var expected = written.AsSpan().CommonPrefixLength(stored);
+        Assert.Equal(expected, error.Offset);
+        Assert.InRange(error.Offset, 0, 7);
     }
 
     [Theory]

@@ -119,7 +119,7 @@ public class DeviceTestTests(ITestOutputHelper output)
         Assert.Equal(
             [new DeviceBadArea(10 * MiB, 128 * 1024, DeviceBadAreaKind.ReadError), new DeviceBadArea(40 * MiB, MiB, DeviceBadAreaKind.ReadError)],
             result.BadAreas);
-        Assert.Equal(64 * MiB, result.Passes.Last().Bytes);
+        Assert.Equal(64 * MiB, result.Passes[^1].Bytes);
     }
 
     [Fact]

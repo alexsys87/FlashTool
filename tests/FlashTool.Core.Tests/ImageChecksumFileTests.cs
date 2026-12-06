@@ -121,7 +121,7 @@ public class ImageChecksumFileTests
         await CreateAsync(dir, "disk.img", new ReadImageOptions { WriteChecksumFile = true, ChunkSize = 64 * 1024 }, progress);
 
         var phases = progress.Seen;
-        Assert.True(phases.Contains(OperationPhase.Hashing));
+        Assert.Contains(OperationPhase.Hashing, phases);
         Assert.True(phases.LastIndexOf(OperationPhase.Verifying) < phases.IndexOf(OperationPhase.Hashing));
         Assert.True(phases.IndexOf(OperationPhase.Hashing) < phases.IndexOf(OperationPhase.Completed));
     }
